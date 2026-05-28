@@ -1,0 +1,248 @@
+-- =========================================================
+-- KAKAH HUB - CREDITS: PIETRO & LKZINZX (100% COMPATÍVEL COM XENO / PC)
+-- =========================================================
+
+-- Evitar duplicação da interface na tela
+if game.CoreGui:FindFirstChild("KakahHubPC") then
+    game.CoreGui.KakahHubPC:Destroy()
+end
+
+-- 🔹 Variáveis de Controle
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local tcs = game:GetService("TextChatService")
+
+local InfiniteJumpEnabled = false
+local WalkSpeedValue = 16
+local JumpPowerValue = 50
+local ChatText = "Uh... Hi!"
+local SpamDelay = 1
+local SpamEnabled = false
+
+-- 🔹 Criação da Interface Nativa (ScreenGui)
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "KakahHubPC"
+ScreenGui.Parent = game.CoreGui
+ScreenGui.ResetOnSpawn = false
+
+-- Main Frame (Janela Principal)
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Size = UDim2.new(0, 450, 0, 340)
+MainFrame.Position = UDim2.new(0.5, -225, 0.5, -170)
+MainFrame.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+MainFrame.BorderSizePixel = 0
+MainFrame.Active = true
+MainFrame.Draggable = true -- Arraste com o mouse em qualquer parte do menu
+MainFrame.Parent = ScreenGui
+
+local UICorner = Instance.new("UICorner")
+UICorner.CornerRadius = UDim.new(0, 8)
+UICorner.Parent = MainFrame
+
+-- Barra de Título
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, 0, 0, 35)
+Title.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+Title.Text = "  Kakah Hub | Brookhaven (By: Pietro & lkzinzx)"
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.TextXAlignment = Enum.TextXAlignment.Left
+Title.Font = Enum.Font.SourceSansBold
+Title.TextSize = 16
+Title.BorderSizePixel = 0
+Title.Parent = MainFrame
+
+local TitleCorner = Instance.new("UICorner")
+TitleCorner.CornerRadius = UDim.new(0, 8)
+TitleCorner.Parent = Title
+
+-- Botão de Fechar
+local CloseBtn = Instance.new("TextButton")
+CloseBtn.Size = UDim2.new(0, 30, 0, 30)
+CloseBtn.Position = UDim2.new(1, -35, 0, 2)
+CloseBtn.BackgroundTransparency = 1
+CloseBtn.Text = "X"
+CloseBtn.TextColor3 = Color3.fromRGB(255, 85, 85)
+CloseBtn.Font = Enum.Font.SourceSansBold
+CloseBtn.TextSize = 18
+CloseBtn.Parent = Title
+CloseBtn.MouseButton1Click:Connect(function()
+    ScreenGui:Destroy()
+end)
+
+-- Container de Conteúdo Lateral
+local ContentFrame = Instance.new("Frame")
+ContentFrame.Size = UDim2.new(1, -20, 1, -50)
+ContentFrame.Position = UDim2.new(0, 10, 0, 45)
+ContentFrame.BackgroundTransparency = 1
+ContentFrame.Parent = MainFrame
+
+local UIList = Instance.new("UIListLayout")
+UIList.Padding = UDim.new(0, 8)
+UIList.HorizontalAlignment = Enum.HorizontalAlignment.Center
+UIList.Parent = ContentFrame
+
+-- =========================================================
+-- 🛠️ CRIAÇÃO DOS COMPONENTES VISUAIS
+-- =========================================================
+
+local function CreateButton(text, callback)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1, 0, 0, 35)
+    btn.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+    btn.Text = text
+    btn.TextColor3 = Color3.fromRGB(235, 235, 235)
+    btn.Font = Enum.Font.SourceSansSemibold
+    btn.TextSize = 15
+    btn.BorderSizePixel = 0
+    btn.Parent = ContentFrame
+    
+    local c = Instance.new("UICorner")
+    c.CornerRadius = UDim.new(0, 6)
+    c.Parent = btn
+    
+    btn.MouseButton1Click:Connect(callback)
+    return btn
+end
+
+local function CreateTextBox(placeholder, callback)
+    local box = Instance.new("TextBox")
+    box.Size = UDim2.new(1, 0, 0, 35)
+    box.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+    box.PlaceholderText = placeholder
+    box.Text = ""
+    box.TextColor3 = Color3.fromRGB(255, 255, 255)
+    box.Font = Enum.Font.SourceSans
+    box.TextSize = 15
+    box.BorderSizePixel = 0
+    box.Parent = ContentFrame
+    
+    local c = Instance.new("UICorner")
+    c.CornerRadius = UDim.new(0, 6)
+    c.Parent = box
+    
+    box.FocusLost:Connect(function()
+        callback(box.Text)
+    end)
+    return box
+end
+
+-- Texto informativo de créditos dentro do menu
+local CreditsLabel = Instance.new("TextLabel")
+CreditsLabel.Size = UDim2.new(1, 0, 0, 20)
+CreditsLabel.BackgroundTransparency = 1
+CreditsLabel.Text = "Créditos: Pietro & lkzinzx"
+CreditsLabel.TextColor3 = Color3.fromRGB(150, 150, 150)
+CreditsLabel.Font = Enum.Font.SourceSansItalic
+CreditsLabel.TextSize = 14
+CreditsLabel.Parent = ContentFrame
+
+-- =========================================================
+-- ⚡ ATIVAÇÃO DAS FUNÇÕES
+-- =========================================================
+
+-- 1. Controle de Velocidade
+CreateButton("Alternar Velocidade (Speed: 100)", function()
+    local char = LocalPlayer.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    if hum then
+        WalkSpeedValue = (WalkSpeedValue == 16) and 100 or 16
+        hum.WalkSpeed = WalkSpeedValue
+    end
+end)
+
+-- 2. Pulo Infinito Toggle
+local JumpBtn
+JumpBtn = CreateButton("Pulo Infinito: DESATIVADO", function()
+    InfiniteJumpEnabled = not InfiniteJumpEnabled
+    if InfiniteJumpEnabled then
+        JumpBtn.Text = "Pulo Infinito: LIGADO ✅"
+        JumpBtn.BackgroundColor3 = Color3.fromRGB(45, 120, 45)
+    else
+        JumpBtn.Text = "Pulo Infinito: DESATIVADO"
+        JumpBtn.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+    end
+end)
+
+UserInputService.JumpRequest:Connect(function()
+    if InfiniteJumpEnabled then
+        local char = LocalPlayer.Character
+        local hum = char and char:FindFirstChildOfClass("Humanoid")
+        if hum then hum:ChangeState(Enum.HumanoidStateType.Jumping) end
+    end
+end)
+
+-- 3. Chat / Spammer Sistema
+CreateTextBox("Digite o texto para o Chat Spammer...", function(text)
+    ChatText = text
+end)
+
+local function sendChat(msg)
+    if not msg or msg == "" then return end
+    pcall(function()
+        if tcs.ChatVersion == Enum.ChatVersion.TextChatService then
+            tcs.TextChannels.RBXGeneral:SendAsync(msg)
+        else
+            game:GetService("ReplicatedStorage").DefaultChatSystemChatEvents.SayMessageRequest:FireServer(msg, "All")
+        end
+    end)
+end
+
+local SpamBtn
+SpamBtn = CreateButton("Ativar Chat Spammer (Delay: 1s)", function()
+    SpamEnabled = not SpamEnabled
+    if SpamEnabled then
+        SpamBtn.Text = "Spamming... (Clique para parar)"
+        SpamBtn.BackgroundColor3 = Color3.fromRGB(150, 45, 45)
+        task.spawn(function()
+            while SpamEnabled do
+                sendChat(ChatText)
+                task.wait(SpamDelay)
+            end
+        end)
+    else
+        SpamBtn.Text = "Ativar Chat Spammer (Delay: 1s)"
+        SpamBtn.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+    end
+end)
+
+-- 4. Auto Farm Doces Halloween (Simplificado)
+CreateButton("Teleportar e Pegar Doces (Halloween)", function()
+    local TELEPORT_POSITION = Vector3.new(223.67, 3.40, -163.13)
+    local char = LocalPlayer.Character
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    
+    if root then
+        root.CFrame = CFrame.new(TELEPORT_POSITION)
+        task.wait(0.5)
+        
+        for _, folder in ipairs(workspace:GetChildren()) do
+            if folder.Name:match("EggHunt") or folder.Name:match("Candy") then
+                for _, candy in ipairs(folder:GetChildren()) do
+                    if candy:IsA("BasePart") and root then
+                        root.CFrame = candy.CFrame
+                        task.wait(0.2)
+                    end
+                end
+            end
+        end
+    end
+end)
+
+-- 5. Botão Resetar Tudo
+CreateButton("Resetar Personagem / Atributos", function()
+    local char = LocalPlayer.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    if hum then
+        hum.WalkSpeed = 16
+        hum.JumpPower = 50
+    end
+    InfiniteJumpEnabled = false
+    SpamEnabled = false
+    JumpBtn.Text = "Pulo Infinito: DESATIVADO"
+    JumpBtn.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+    SpamBtn.Text = "Ativar Chat Spammer (Delay: 1s)"
+    SpamBtn.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+end)
